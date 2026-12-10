@@ -1,17 +1,10 @@
-# K&A Futsal Tournament — Live Manager
+# K&A Futsal Tournament — Live Manager (v3)
 
 Real-time 5-team single round-robin & Page Playoff futsal tournament app hosted on **GitHub Pages** and synced live via your existing **Firebase Firestore** (`office-fpl-league`).
 
-## Features
-- **Exact K&A Futsal Team Structure**: Team Information (Team Name, Captain, Team Manager, Contact Number) + numbered **Player Details (S. No. 1–9, Player Name)** with one-click save.
-- **Live Real-Time Sync (`onSnapshot`)**: updates standings, Golden Boot, Playmaker, and Playoff Bracket across everyone's phones in real time.
-- **Pitch-Side Live Match Console**: configurable half duration, running synced match clock, one-tap Goal / Penalty / Own Goal / Assist / Card logging, and Playoff Penalty Shootouts.
-- **Flexible Group-Stage Schedule Generator**: pick any number of group-stage days, exact dates, and games per day (summing to 10) — automatically generates zero-back-to-back balanced fixtures.
-- **Super Admin & Granular Sub-Admins**: Super Admin (`admin` / `Password@1`) can assign sub-admins (Team Captains, Match Officials, Co-Organizers) with individual permission checkboxes.
-- **Zero-Clutter Cleanup**: Super Admin → **🏁 End & Backup → End Tournament & Wipe Firebase** downloads a final backup and permanently deletes `tournaments/five_team_v1` from Firestore before you delete the GitHub repo.
-
-## Quick Setup
-1. Create a new public GitHub repo and drag-and-drop all files from this ZIP into the repo root.
-2. Copy your Firebase config values from `K-A-FPL/public/firebase-config.js` into `firebase-config.js` (keeping `TOURNAMENT_COLLECTION` and `TOURNAMENT_DOC_ID`).
-3. Add the `match /tournaments/{docId}` block from `firestore-rules-snippet.txt` to your Firebase Console Firestore Rules and publish.
-4. In GitHub: **Settings → Pages → Source: Deploy from a branch → `main` / `/ (root)` → Save**.
+## What's Included in v3
+- **Mobile-First Pitch-Side Live Console**: side-by-side scoreboard and dual-team `⚽ GOAL` / `🎯 Pen` / `😬 OG` / `🟨🟥` controls fit on a single phone screen with zero scrolling between teams, plus `-`/`+` half-duration and minute steppers and anti-zoom touch ergonomics.
+- **Granular Match Reset Control**: Super Admin can reset any live or completed match back to `0-0 Upcoming` directly from the Live Console or Scores tab, and can optionally grant the **Reset Live / Finished Match** permission to trusted sub-admins.
+- **Super Admin Team & Squad Locking**: Lock or unlock individual teams—or lock/unlock all 5 squads in one tap—so rosters freeze before kickoff while Super Admin retains full override control.
+- **Exact K&A Futsal Team Structure**: Team Name, Captain, Team Manager, Contact Number, and numbered Player Details (`S. No. 1–9`).
+- **Zero-Clutter Cleanup**: Super Admin → **🏁 End & Backup → End Tournament & Wipe Firebase** downloads a final JSON archive and permanently deletes `tournaments/five_team_v1` from Firestore.

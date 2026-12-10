@@ -345,6 +345,100 @@ body::before{
 }
 .toast-item.error{border-color:rgba(255,77,109,.55);border-left-color:var(--red);}
 .toast-item.gold{border-color:rgba(255,210,63,.55);border-left-color:var(--gold);}
+
+/* ---------- Mobile Pitch-Side Live Console Optimization ---------- */
+button, .btn-grad, .btn-ghost, .tab-btn, .sub-pill, .lc-btn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 640px) {
+  .inp, select.inp, input[data-player-slot] {
+    font-size: 16px !important; /* prevents iOS/Android auto-zoom when tapping fields on pitch */
+  }
+  .kpi-card { padding: 13px; }
+  .hero { padding: 14px 12px 14px; }
+  .hero h1 { font-size: 30px; }
+}
+.lc-scoreboard{
+  background:linear-gradient(145deg, rgba(16,9,30,.92), rgba(10,5,20,.96));
+  border:1px solid rgba(0,229,255,.35);
+  border-radius:18px;
+  padding:12px;
+  box-shadow:0 10px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.lc-clock-big{
+  font-family:var(--font-m);
+  font-size:32px;
+  font-weight:900;
+  line-height:1;
+  color:var(--green);
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 0 16px rgba(57,255,136,.32);
+}
+.lc-score-pill{
+  font-family:var(--font-m);
+  font-size:28px;
+  font-weight:900;
+  line-height:1;
+  padding:8px 14px;
+  border-radius:14px;
+  background:rgba(0,0,0,.65);
+  border:1px solid rgba(255,255,255,.16);
+  color:#FFFFFF;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.lc-goal-btn{
+  width:100%;
+  min-height:52px;
+  border-radius:14px;
+  font-family:var(--font-d);
+  font-size:19px;
+  font-weight:900;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  background:linear-gradient(135deg, rgba(57,255,136,.24), rgba(0,229,255,.18));
+  border:1.5px solid rgba(57,255,136,.62);
+  color:#E8FFF2;
+  cursor:pointer;
+  transition:transform .12s ease, filter .15s ease;
+}
+.lc-goal-btn:active{transform:scale(.96);filter:brightness(1.18);}
+.lc-mini-btn{
+  min-height:40px;
+  border-radius:11px;
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  transition:transform .12s ease;
+}
+.lc-mini-btn:active{transform:scale(.95);}
+.lc-ctrl-btn{
+  min-height:42px;
+  border-radius:12px;
+  font-family:var(--font-m);
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  transition:transform .12s ease, background .15s ease;
+}
+.lc-ctrl-btn:active{transform:scale(.96);}
+.ev-sheet-handle{
+  width:40px;height:4px;border-radius:99px;background:rgba(255,255,255,.22);margin:0 auto 12px;
+}
+.inp:disabled, input[data-player-slot]:disabled{
+  opacity:.55;
+  cursor:not-allowed;
+}
+
 </style>
 </head>
 <body>
@@ -442,12 +536,13 @@ const SUPER_ADMIN_ID = 'admin';
 const SUPER_ADMIN_PASS = 'Password@1';
 
 const PERMISSION_DEFS = [
-  { key: 'manageAssignedTeam', label: 'Edit Assigned Team & Squad', desc: 'Rename, recolor, and edit player roster for their assigned team only.' },
-  { key: 'manageAllTeams',     label: 'Edit All 5 Teams & Squads',  desc: 'Full roster and branding control for all 5 teams.' },
-  { key: 'manageSchedule',     label: 'Schedule & Fixture Shuffle', desc: 'Set group stage days, dates, games per day, and generate balanced fixtures.' },
-  { key: 'liveMatchControl',   label: 'Live Matchday Console',      desc: 'Control live match clock, half duration, live goals, penalties & cards.' },
-  { key: 'editScores',         label: 'Manual Score Overrides',     desc: 'Edit completed/upcoming match scores, status & scorers directly.' },
-  { key: 'managePrizes',       label: 'Prize Pool & Awards',        desc: 'Edit currency, prize amounts, custom awards & manual winners.' },
+  { key: 'manageAssignedTeam', label: 'Edit Assigned Team & Squad',    desc: 'Rename, recolor, and edit player roster for their assigned team (unless locked).' },
+  { key: 'manageAllTeams',     label: 'Edit All 5 Teams & Squads',     desc: 'Full roster and branding control for all unlocked teams.' },
+  { key: 'manageSchedule',     label: 'Schedule & Fixture Shuffle',    desc: 'Set group stage days, dates, games per day, and generate balanced fixtures.' },
+  { key: 'liveMatchControl',   label: 'Live Matchday Console',         desc: 'Control live match clock, half duration, live goals, penalties & cards.' },
+  { key: 'resetMatch',         label: 'Reset Live / Finished Match',   desc: 'Reset an accidentally started or completed match back to 0-0 Upcoming.' },
+  { key: 'editScores',         label: 'Manual Score Overrides',        desc: 'Edit completed/upcoming match scores, status & tie-breakers directly.' },
+  { key: 'managePrizes',       label: 'Prize Pool & Awards',           desc: 'Edit currency, prize amounts, custom awards & manual winners.' },
 ];
 
 const CANONICAL_5_TEAM_CYCLE = [
@@ -600,11 +695,11 @@ function buildLeagueFixturesFromConfig(teams, groupDays, existingPairs = null) {
 
 function createDefaultState() {
   const teams = [
-    { id:'T1', name:'Substation DC', short:'SDC', color:'#39FF88', captain:'Shishir Karki', manager:'', contact:'', players:[] },
-    { id:'T2', name:'Team 2',        short:'TM2', color:'#00E5FF', captain:'',              manager:'', contact:'', players:[] },
-    { id:'T3', name:'Team 3',        short:'TM3', color:'#FFD23F', captain:'',              manager:'', contact:'', players:[] },
-    { id:'T4', name:'Team 4',        short:'TM4', color:'#FF2E92', captain:'',              manager:'', contact:'', players:[] },
-    { id:'T5', name:'Team 5',        short:'TM5', color:'#A855F7', captain:'',              manager:'', contact:'', players:[] },
+    { id:'T1', name:'Substation DC', short:'SDC', color:'#39FF88', captain:'Shishir Karki', manager:'', contact:'', locked:false, players:[] },
+    { id:'T2', name:'Team 2',        short:'TM2', color:'#00E5FF', captain:'',              manager:'', contact:'', locked:false, players:[] },
+    { id:'T3', name:'Team 3',        short:'TM3', color:'#FFD23F', captain:'',              manager:'', contact:'', locked:false, players:[] },
+    { id:'T4', name:'Team 4',        short:'TM4', color:'#FF2E92', captain:'',              manager:'', contact:'', locked:false, players:[] },
+    { id:'T5', name:'Team 5',        short:'TM5', color:'#A855F7', captain:'',              manager:'', contact:'', locked:false, players:[] },
   ];
   const groupDays = [
     { dayNum: 1, label: 'Matchday 1', date: addDaysIso(1), matchCount: 5 },
@@ -652,6 +747,7 @@ function hydrateState(raw) {
     captain: t.captain ?? '',
     manager: t.manager ?? '',
     contact: t.contact ?? '',
+    locked: !!t.locked,
     players: Array.isArray(t.players) ? t.players.filter(p => p && String(p.name || '').trim() !== '').map((p, pi) => ({
       id: p.id || `P_${idx+1}_${pi+1}`,
       name: String(p.name || '').trim(),
@@ -908,8 +1004,8 @@ function getActiveAccount() {
       assignedTeamId: null,
       permissions: {
         manageAssignedTeam: true, manageAllTeams: true, manageSchedule: true,
-        liveMatchControl: true, editScores: true, managePrizes: true,
-        manageAdmins: true, backupReset: true,
+        liveMatchControl: true, resetMatch: true, editScores: true, managePrizes: true,
+        lockTeams: true, manageAdmins: true, backupReset: true,
       },
     };
   }
@@ -1721,7 +1817,10 @@ function renderTeamsTab(scorers, assisters) {
             <div class="flex items-center gap-3 min-w-0 mb-3">
               <div class="w-10 h-10 rounded-xl flex items-center justify-center font-display text-sm font-black text-slate-950 shrink-0" style="background:${team.color}">${escapeHtml(team.short)}</div>
               <div class="min-w-0 flex-1">
-                <h3 class="font-display text-2xl font-extrabold uppercase text-white truncate leading-none">${escapeHtml(team.name)}</h3>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-display text-2xl font-extrabold uppercase text-white truncate leading-none">${escapeHtml(team.name)}</h3>
+                  ${team.locked ? `<span class="font-mono text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 shrink-0">🔒 FINAL</span>` : ''}
+                </div>
                 <span class="font-mono text-[10px] text-purple-200/75">${team.players.length} / 9 players registered</span>
               </div>
             </div>
@@ -1919,10 +2018,9 @@ function renderAdminTab(tourney) {
   else if (adminSubTab === 'backup') renderAdminBackup(sub);
 }
 
-// ---------- ADMIN SUB-TAB 1: REAL-TIME LIVE MATCHDAY CONSOLE ----------
+// ---------- ADMIN SUB-TAB 1: MOBILE-OPTIMIZED LIVE PITCH-SIDE CONSOLE ----------
 function renderAdminLiveConsole(container, tourney) {
   const allMatches = Object.values(tourney.resolvedMatches);
-  // Default to any currently live match or first upcoming match
   if (!tourney.resolvedMatches[selectedLiveMatchId]) {
     selectedLiveMatchId = (tourney.liveMatches[0] || allMatches.find(x => x.data.status === 'upcoming') || allMatches[0]).id;
   }
@@ -1930,15 +2028,30 @@ function renderAdminLiveConsole(container, tourney) {
   const m = rm.data;
   const tA = getTeamById(rm.teamAId), tB = getTeamById(rm.teamBId);
   const teamsReady = !!(tA && tB);
+  const canReset = hasPerm('resetMatch');
+  const isDirty = m.status !== 'upcoming' || m.scoreA > 0 || m.scoreB > 0 || (m.events && m.events.length > 0) || m.elapsedBeforePauseSec > 0 || m.timerRunning || m.penalties?.active;
 
   container.innerHTML = `
-    <div class="kpi-card space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h3 class="font-display text-2xl font-black uppercase text-white">⚡ Live Pitch-Side Console</h3>
-          <p class="text-xs text-purple-300/75">Every goal, penalty &amp; timer tick syncs live to standings, Golden Boot &amp; all viewers.</p>
+    <div class="space-y-3">
+      <!-- Match Selector + Quick Jump to Active LIVE Matches -->
+      <div class="kpi-card space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-display text-xl sm:text-2xl font-black uppercase text-white leading-none">⚡ Pitch-Side Console</h3>
+          <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ${m.status==='live'?'bg-rose-500/25 text-rose-300 border border-rose-500/50':m.status==='completed'?'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35':'bg-white/10 text-purple-200'}">${m.status.toUpperCase()}</span>
         </div>
-        <select id="live-match-select" class="inp sm:max-w-xs font-semibold">
+
+        ${tourney.liveMatches.length ? `
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <span class="font-mono text-[9.5px] font-bold uppercase text-rose-400 shrink-0">Active:</span>
+            ${tourney.liveMatches.map(lm => {
+              const a = getTeamById(lm.teamAId)?.short || 'A';
+              const b = getTeamById(lm.teamBId)?.short || 'B';
+              const isCur = lm.id === selectedLiveMatchId;
+              return `<button type="button" data-quick-live="${lm.id}" class="shrink-0 font-mono text-[10.5px] font-extrabold px-2.5 py-1 rounded-lg border cursor-pointer ${isCur ? 'bg-rose-500/25 border-rose-400 text-white' : 'bg-black/40 border-rose-500/35 text-rose-200'}">🔴 ${lm.id}: ${escapeHtml(a)} ${lm.data.scoreA}-${lm.data.scoreB} ${escapeHtml(b)}</button>`;
+            }).join('')}
+          </div>` : ''}
+
+        <select id="live-match-select" class="inp font-bold">
           ${allMatches.map(item => {
             const a = getTeamById(item.teamAId)?.short || item.placeholderA;
             const b = getTeamById(item.teamBId)?.short || item.placeholderB;
@@ -1948,80 +2061,105 @@ function renderAdminLiveConsole(container, tourney) {
         </select>
       </div>
 
-      ${!teamsReady ? `<div class="p-4 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200">Complete the prerequisite matches first so both teams for <b>${escapeHtml(rm.stage)}</b> are confirmed.</div>` : `
-      <!-- Match Clock & Half Controls -->
-      <div class="rounded-2xl bg-black/45 border border-cyan-400/30 p-4 space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <span class="font-mono text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg ${m.status==='live'?'bg-rose-500/25 text-rose-300 border border-rose-500/50':m.status==='completed'?'bg-emerald-500/20 text-emerald-300':'bg-white/10 text-purple-200'}">${m.status.toUpperCase()} · ${periodLabel(m.period)}</span>
-            <span class="font-mono text-2xl font-black text-emerald-300" data-live-clock="${rm.id}">${formatMatchClock(m)}</span>
+      ${!teamsReady ? `<div class="kpi-card border-amber-400/40 bg-amber-500/10 text-xs text-amber-200">Complete the prerequisite matches first so both teams for <b>${escapeHtml(rm.stage)}</b> are confirmed.</div>` : `
+
+      <!-- Compact Mobile Broadcast Scoreboard + Clock Card -->
+      <div class="lc-scoreboard space-y-3">
+        <!-- Top Row: Clock + Period + Half Duration Stepper -->
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-300">${escapeHtml(rm.id)} · ${escapeHtml(rm.stage)} · ${periodLabel(m.period)}</div>
+            <div class="lc-clock-big mt-0.5" data-live-clock="${rm.id}">${formatMatchClock(m)}</div>
           </div>
-          <div class="flex items-center gap-2">
-            <label class="font-mono text-[10px] uppercase text-purple-300/80">Half (min):</label>
-            <input id="live-half-min" type="number" min="1" max="60" value="${m.halfDurationMin || 20}" class="inp w-16 py-1 px-2 text-center font-mono font-bold" />
+          <div class="flex flex-col items-end gap-1">
+            <span class="font-mono text-[9px] uppercase text-purple-300/75">Half Length</span>
+            <div class="inline-flex items-center gap-1 bg-black/50 border border-white/15 rounded-xl p-1">
+              <button type="button" id="lc-half-minus" class="w-7 h-7 rounded-lg bg-white/10 text-white font-black text-sm cursor-pointer">−</button>
+              <span class="font-mono text-xs font-black text-white px-1.5 min-w-[38px] text-center" id="lc-half-val">${m.halfDurationMin || 20}m</span>
+              <button type="button" id="lc-half-plus" class="w-7 h-7 rounded-lg bg-white/10 text-white font-black text-sm cursor-pointer">+</button>
+            </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-          <button type="button" id="lc-start-pause" class="btn-grad text-sm py-2">${m.timerRunning ? '⏸ Pause' : (m.status === 'upcoming' ? '▶ Kickoff 1H' : '▶ Resume')}</button>
-          <button type="button" id="lc-ht" class="btn-ghost text-xs">Half Time</button>
-          <button type="button" id="lc-2h" class="btn-ghost text-xs">▶ Start 2nd Half</button>
-          <button type="button" id="lc-plus1" class="btn-ghost text-xs">+1 Min</button>
-          <button type="button" id="lc-ft" class="px-3 py-2 rounded-xl text-xs font-extrabold uppercase bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 cursor-pointer">🏁 Full Time</button>
+        <!-- Center Score Strip (Fits both teams side-by-side on 360px phones!) -->
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-2 px-2.5 rounded-2xl bg-black/40 border border-white/10">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${tA.color}"></span>
+              <span class="font-display text-lg sm:text-2xl font-black uppercase text-white truncate leading-tight">${escapeHtml(tA.name)}</span>
+            </div>
+            <div class="font-mono text-[10px] text-purple-300/70 pl-4">${escapeHtml(tA.short)}</div>
+          </div>
+          <div class="lc-score-pill">${m.scoreA} <span class="text-purple-400 text-xl">-</span> ${m.scoreB}</div>
+          <div class="min-w-0 text-right">
+            <div class="flex items-center justify-end gap-1.5">
+              <span class="font-display text-lg sm:text-2xl font-black uppercase text-white truncate leading-tight">${escapeHtml(tB.name)}</span>
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${tB.color}"></span>
+            </div>
+            <div class="font-mono text-[10px] text-purple-300/70 pr-4">${escapeHtml(tB.short)}</div>
+          </div>
         </div>
-      </div>
 
-      <!-- Live Scoreboard + One-Tap Pitch-Side Action Buttons -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        ${['A','B'].map(side => {
-          const team = side === 'A' ? tA : tB;
-          const score = side === 'A' ? m.scoreA : m.scoreB;
-          return `<div class="rounded-2xl bg-black/35 border border-purple-900/70 p-4 space-y-3" style="border-top:3px solid ${team.color}">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="font-mono text-[10px] uppercase text-purple-300/70">Team ${side}</div>
-                <div class="font-display text-2xl font-black uppercase text-white truncate">${escapeHtml(team.name)}</div>
+        <!-- Side-by-Side Pitch-Side Scoring Dock (NO scrolling between teams!) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          ${['A','B'].map(side => {
+            const team = side === 'A' ? tA : tB;
+            return `<div class="rounded-2xl bg-black/35 border border-purple-900/70 p-2.5 space-y-2" style="border-top:3px solid ${team.color}">
+              <div class="font-mono text-[10px] font-extrabold uppercase text-center text-white truncate">${escapeHtml(team.short)} · ${escapeHtml(team.name)}</div>
+              <button type="button" data-log-ev="goal" data-side="${side}" class="lc-goal-btn">⚽ GOAL</button>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-log-ev="penalty_goal" data-side="${side}" class="lc-mini-btn bg-cyan-500/18 border border-cyan-400/45 text-cyan-200" title="Penalty Goal">🎯 Pen</button>
+                <button type="button" data-log-ev="own_goal" data-side="${side}" class="lc-mini-btn bg-amber-500/15 border border-amber-400/40 text-amber-200" title="Own Goal">😬 OG</button>
+                <button type="button" data-log-ev="card" data-side="${side}" class="lc-mini-btn bg-rose-500/15 border border-rose-400/40 text-rose-200" title="Card / Pen Miss">🟨🟥</button>
               </div>
-              <div class="font-mono text-4xl font-black text-white px-3.5 py-1 rounded-xl bg-black/60 border border-white/15">${score}</div>
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-log-ev="goal" data-side="${side}" class="py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold text-xs cursor-pointer">⚽ + Goal</button>
-              <button type="button" data-log-ev="penalty_goal" data-side="${side}" class="py-2.5 px-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 font-bold text-xs cursor-pointer">🎯 + Penalty</button>
-              <button type="button" data-log-ev="own_goal" data-side="${side}" class="py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 font-bold text-xs cursor-pointer">😬 Own Goal</button>
-              <button type="button" data-log-ev="card" data-side="${side}" class="py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 font-bold text-xs cursor-pointer">🟨/🟥 Card</button>
-            </div>
-          </div>`;
-        }).join('')}
+            </div>`;
+          }).join('')}
+        </div>
+
+        <!-- Thumb-Friendly Match Clock & Period Controls -->
+        <div class="space-y-2 pt-1">
+          <button type="button" id="lc-start-pause" class="btn-grad w-full min-h-[46px] text-base">${m.timerRunning ? '⏸ PAUSE CLOCK' : (m.status === 'upcoming' ? '▶ KICKOFF 1ST HALF' : '▶ RESUME CLOCK')}</button>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" id="lc-ht" class="lc-ctrl-btn bg-white/5 border border-purple-900/80 text-purple-100">HT</button>
+            <button type="button" id="lc-2h" class="lc-ctrl-btn bg-white/5 border border-purple-900/80 text-cyan-200">▶ 2H</button>
+            <button type="button" id="lc-plus1" class="lc-ctrl-btn bg-white/5 border border-purple-900/80 text-purple-100">+1m</button>
+            <button type="button" id="lc-ft" class="lc-ctrl-btn bg-emerald-500/20 border border-emerald-400/50 text-emerald-200">🏁 FT</button>
+          </div>
+          ${canReset ? `
+            <button type="button" id="lc-reset-match" class="lc-ctrl-btn w-full bg-rose-500/12 hover:bg-rose-500/22 border border-rose-500/40 text-rose-300 ${!isDirty ? 'opacity-50' : ''}">
+              ↺ Reset ${escapeHtml(rm.id)} Back to 0-0 Upcoming
+            </button>` : ''}
+        </div>
       </div>
 
       ${rm.isPlayoff ? `
-      <!-- Playoff Penalty Shootout Tracker -->
-      <div class="rounded-2xl bg-amber-500/[0.06] border border-amber-400/35 p-4 space-y-3">
+      <!-- Playoff Penalty Shootout Tracker (Side-by-side Mobile Optimized) -->
+      <div class="kpi-card border-amber-400/35 bg-amber-500/[0.05] space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <div class="font-display text-lg font-extrabold uppercase text-amber-300">🥅 Playoff Penalty Shootout</div>
-            <p class="text-[11px] text-purple-200/75">Use if match ends level — automatically advances the shootout winner.</p>
+            <div class="font-display text-lg font-extrabold uppercase text-amber-300 leading-tight">🥅 Playoff Penalties</div>
+            <p class="text-[11px] text-purple-200/75">If tied at FT — advances winner automatically.</p>
           </div>
-          <button type="button" id="lc-toggle-pens" class="btn-ghost text-xs">${m.penalties.active ? 'Hide / Reset Pens' : 'Start Shootout'}</button>
+          <button type="button" id="lc-toggle-pens" class="btn-ghost text-xs py-1.5">${m.penalties.active ? 'Reset Pens' : 'Start Pens'}</button>
         </div>
         ${m.penalties.active ? `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-2.5">
             ${['A','B'].map(side => {
               const team = side === 'A' ? tA : tB;
               const kicks = side === 'A' ? m.penalties.kicksA : m.penalties.kicksB;
               const pScore = side === 'A' ? m.penalties.scoreA : m.penalties.scoreB;
-              return `<div class="rounded-xl bg-black/40 p-3 border border-white/10">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="font-display text-base font-extrabold text-white">${escapeHtml(team.name)}</span>
+              return `<div class="rounded-xl bg-black/45 p-2.5 border border-white/10 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-display text-base font-extrabold text-white truncate">${escapeHtml(team.short)}</span>
                   <span class="font-mono text-xl font-black text-amber-300">${pScore}</span>
                 </div>
-                <div class="flex flex-wrap gap-1 mb-2.5 min-h-[22px]">
-                  ${kicks.map(k => `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${k==='O'?'bg-emerald-500 text-slate-950':'bg-rose-600 text-white'}">${k==='O'?'✓':'✕'}</span>`).join('') || '<span class="text-[11px] text-purple-300/50">No kicks yet</span>'}
+                <div class="flex flex-wrap gap-1 min-h-[22px]">
+                  ${kicks.map(k => `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${k==='O'?'bg-emerald-500 text-slate-950':'bg-rose-600 text-white'}">${k==='O'?'✓':'✕'}</span>`).join('') || '<span class="text-[10px] text-purple-300/50">—</span>'}
                 </div>
-                <div class="flex gap-1.5">
-                  <button type="button" data-pen-kick="${side}" data-res="O" class="flex-1 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-bold cursor-pointer">✓ Scored</button>
-                  <button type="button" data-pen-kick="${side}" data-res="X" class="flex-1 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/40 text-xs font-bold cursor-pointer">✕ Missed</button>
-                  <button type="button" data-pen-undo="${side}" class="px-2.5 py-1.5 rounded-lg bg-white/5 text-purple-200 text-xs cursor-pointer">↩</button>
+                <div class="grid grid-cols-3 gap-1">
+                  <button type="button" data-pen-kick="${side}" data-res="O" class="min-h-[38px] rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-sm font-black cursor-pointer">✓</button>
+                  <button type="button" data-pen-kick="${side}" data-res="X" class="min-h-[38px] rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/40 text-sm font-black cursor-pointer">✕</button>
+                  <button type="button" data-pen-undo="${side}" class="min-h-[38px] rounded-lg bg-white/10 text-purple-200 text-xs font-bold cursor-pointer">↩</button>
                 </div>
               </div>`;
             }).join('')}
@@ -2029,38 +2167,48 @@ function renderAdminLiveConsole(container, tourney) {
       </div>` : ''}
 
       <!-- Live Match Event Log with Undo/Delete -->
-      <div class="rounded-2xl bg-black/30 border border-purple-900/60 p-4">
-        <div class="flex items-center justify-between mb-2.5">
-          <h4 class="font-display text-lg font-extrabold uppercase text-white">Match Timeline (${m.events.length} Events)</h4>
-          ${m.events.length ? `<button type="button" id="lc-undo-last" class="text-xs font-bold text-rose-300 hover:text-rose-200 cursor-pointer">↩ Undo Last Event</button>` : ''}
+      <div class="kpi-card space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-display text-lg font-extrabold uppercase text-white">Match Timeline (${m.events.length})</h4>
+          ${m.events.length ? `<button type="button" id="lc-undo-last" class="font-mono text-[11px] font-bold text-rose-300 hover:text-rose-200 cursor-pointer">↩ Undo Last</button>` : ''}
         </div>
         ${m.events.length ? `<div class="space-y-1.5">${m.events.slice().reverse().map(ev => {
           const team = ev.side === 'A' ? tA : tB;
-          const icon = { goal:'⚽ Goal', penalty_goal:'🎯 Penalty', own_goal:'😬 Own Goal', yellow:'🟨 Yellow', red:'🟥 Red', pen_miss:'❌ Pen Miss' }[ev.type] || ev.type;
-          return `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/5 text-xs">
+          const icon = { goal:'⚽', penalty_goal:'🎯(P)', own_goal:'😬(OG)', yellow:'🟨', red:'🟥', pen_miss:'❌(P)' }[ev.type] || '•';
+          return `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-black/35 border border-white/5 text-xs">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="font-mono font-bold text-cyan-300">${ev.minute}'</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-950" style="background:${team.color}">${escapeHtml(team.short)}</span>
-              <span class="font-semibold text-white truncate">${icon}: ${escapeHtml(ev.playerName)}${ev.assistName ? ` (Ast: ${escapeHtml(ev.assistName)})` : ''}</span>
+              <span class="font-mono font-bold text-cyan-300 shrink-0">${ev.minute}'</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-black text-slate-950 shrink-0" style="background:${team.color}">${escapeHtml(team.short)}</span>
+              <span class="font-semibold text-white truncate">${icon} ${escapeHtml(ev.playerName)}${ev.assistName ? ` <span class="text-purple-300/75">(${escapeHtml(ev.assistName)})</span>` : ''}</span>
             </div>
-            <button type="button" data-rm-ev="${ev.id}" class="text-rose-400 hover:text-rose-300 font-bold shrink-0 cursor-pointer">✕</button>
+            <button type="button" data-rm-ev="${ev.id}" class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-300 font-bold shrink-0 cursor-pointer flex items-center justify-center">✕</button>
           </div>`;
-        }).join('')}</div>` : `<p class="text-xs text-purple-300/60 text-center py-3">Tap ⚽ + Goal or 🎯 + Penalty above during the match.</p>`}
+        }).join('')}</div>` : `<p class="text-xs text-purple-300/60 text-center py-3">Tap ⚽ GOAL or 🎯 Pen above whenever a goal goes in.</p>`}
       </div>`}
     </div>`;
 
+  container.querySelectorAll('[data-quick-live]').forEach(btn => {
+    btn.onclick = () => {
+      selectedLiveMatchId = btn.dataset.quickLive;
+      renderAdminLiveConsole(container, resolveTournament());
+    };
+  });
   document.getElementById('live-match-select').onchange = (e) => {
     selectedLiveMatchId = e.target.value;
     renderAdminLiveConsole(container, resolveTournament());
   };
   if (!teamsReady) return;
 
-  document.getElementById('live-half-min').onchange = (e) => {
-    m.halfDurationMin = Math.max(1, Math.min(60, parseInt(e.target.value, 10) || 20));
+  const setHalfMin = (delta) => {
+    const next = Math.max(1, Math.min(60, (Number(m.halfDurationMin) || 20) + delta));
+    m.halfDurationMin = next;
     saveState();
-    showToast(`Half duration set to ${m.halfDurationMin} mins.`);
-    renderAll();
+    const el = document.getElementById('lc-half-val');
+    if (el) el.textContent = `${next}m`;
+    showToast(`Half duration: ${next} mins`);
   };
+  document.getElementById('lc-half-minus').onclick = () => setHalfMin(-1);
+  document.getElementById('lc-half-plus').onclick = () => setHalfMin(1);
 
   document.getElementById('lc-start-pause').onclick = () => {
     if (m.timerRunning) {
@@ -2122,6 +2270,20 @@ function renderAdminLiveConsole(container, tourney) {
       renderAll();
     });
   };
+
+  document.getElementById('lc-reset-match')?.addEventListener('click', () => {
+    if (!hasPerm('resetMatch')) { showToast('You do not have permission to reset matches.', 'error'); return; }
+    showConfirm(
+      `Reset ${rm.id} to Upcoming?`,
+      `This will reset ${tA.name} vs ${tB.name} back to 0-0 Upcoming, stop the clock, erase its logged goals/events, and remove it from live standings.`,
+      () => {
+        state.matches[rm.id] = createEmptyMatch(rm.id, state.scheduleConfig.halfDurationMin || 20);
+        saveState();
+        showToast(`↺ ${rm.id} reset to 0-0 Upcoming!`, 'gold');
+        renderAll();
+      }
+    );
+  });
 
   // One-Tap Event Modal
   container.querySelectorAll('[data-log-ev]').forEach(btn => {
@@ -2192,29 +2354,31 @@ function openLogEventModal(rm, side, modeType) {
   const isGoal = modeType === 'goal' || modeType === 'penalty_goal';
   const isCard = modeType === 'card';
   const titleMap = { goal: '⚽ Log Live Goal', penalty_goal: '🎯 Log Penalty Goal', own_goal: '😬 Log Own Goal', card: '🟨/🟥 Log Card / Pen Miss' };
+  const rosterNames = team.players.map(p => p.name);
+  if (team.captain && !rosterNames.some(n => n.toLowerCase() === team.captain.trim().toLowerCase())) {
+    rosterNames.unshift(team.captain.trim());
+  }
 
   body.innerHTML = `
+    <div class="ev-sheet-handle sm:hidden"></div>
     <div class="flex items-center justify-between mb-3">
       <div>
         <div class="font-mono text-[10px] font-bold uppercase text-cyan-300">${escapeHtml(team.name)}</div>
-        <h3 class="font-display text-2xl font-black uppercase text-white">${titleMap[modeType] || 'Log Event'}</h3>
+        <h3 class="font-display text-2xl font-black uppercase text-white leading-none">${titleMap[modeType] || 'Log Event'}</h3>
       </div>
-      <button type="button" id="ev-close-btn" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
+      <button type="button" id="ev-close-btn" class="w-9 h-9 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
     </div>
-    <form id="ev-log-form" class="space-y-3">
+    <form id="ev-log-form" class="space-y-3.5">
       ${isCard ? `
-        <div>
-          <label class="block font-mono text-[10px] uppercase text-purple-200/80 mb-1">Event Type</label>
-          <select id="ev-type-sel" class="inp">
-            <option value="yellow">🟨 Yellow Card</option>
-            <option value="red">🟥 Red Card</option>
-            <option value="pen_miss">❌ Penalty Missed</option>
-          </select>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="cursor-pointer"><input type="radio" name="ev-card-type" value="yellow" checked class="sr-only peer" /><div class="py-2.5 text-center rounded-xl border border-white/15 bg-white/5 peer-checked:border-amber-400 peer-checked:bg-amber-500/20 text-xs font-bold text-white">🟨 Yellow</div></label>
+          <label class="cursor-pointer"><input type="radio" name="ev-card-type" value="red" class="sr-only peer" /><div class="py-2.5 text-center rounded-xl border border-white/15 bg-white/5 peer-checked:border-rose-400 peer-checked:bg-rose-500/20 text-xs font-bold text-white">🟥 Red</div></label>
+          <label class="cursor-pointer"><input type="radio" name="ev-card-type" value="pen_miss" class="sr-only peer" /><div class="py-2.5 text-center rounded-xl border border-white/15 bg-white/5 peer-checked:border-cyan-400 peer-checked:bg-cyan-500/20 text-xs font-bold text-white">❌ Pen Miss</div></label>
         </div>` : ''}
       <div>
-        <label class="block font-mono text-[10px] uppercase text-purple-200/80 mb-1">Select Player from ${escapeHtml(team.short)} Squad</label>
-        <div class="grid grid-cols-2 gap-1.5 mb-2 max-h-36 overflow-y-auto">
-          ${(() => { const list = team.players.map(p => p.name); if (team.captain && !list.some(n => n.toLowerCase() === team.captain.trim().toLowerCase())) list.unshift(team.captain.trim()); return list.map((nm, i) => `<button type="button" data-pick-player="${escapeHtml(nm)}" class="text-left px-2.5 py-2 rounded-xl bg-white/5 hover:bg-cyan-500/20 border border-white/10 text-xs font-bold text-white cursor-pointer truncate"><span class="font-mono text-cyan-300 mr-1">${i+1}.</span>${escapeHtml(nm)}</button>`).join('') || '<span class="col-span-2 text-xs text-purple-300/60">No squad players added yet — type name below.</span>'; })()}
+        <label class="block font-mono text-[10px] uppercase text-purple-200/80 mb-1.5">Tap Player (${escapeHtml(team.short)} Squad)</label>
+        <div class="grid grid-cols-2 gap-2 mb-2.5 max-h-48 overflow-y-auto pr-0.5">
+          ${rosterNames.map((nm, i) => `<button type="button" data-pick-player="${escapeHtml(nm)}" class="min-h-[44px] text-left px-3 py-2 rounded-xl bg-white/5 active:scale-95 border border-white/12 text-xs font-bold text-white cursor-pointer truncate"><span class="font-mono text-cyan-300 mr-1.5">${i+1}.</span>${escapeHtml(nm)}</button>`).join('') || '<span class="col-span-2 text-xs text-purple-300/60">No players registered yet — type name below.</span>'}
         </div>
         <input id="ev-player-name" type="text" required placeholder="Or type player name…" class="inp" />
       </div>
@@ -2223,33 +2387,43 @@ function openLogEventModal(rm, side, modeType) {
           <label class="block font-mono text-[10px] uppercase text-purple-200/80 mb-1">Assist (Optional)</label>
           <select id="ev-assist-sel" class="inp">
             <option value="">— No assist —</option>
-            ${(() => { const list = team.players.map(p => p.name); if (team.captain && !list.some(n => n.toLowerCase() === team.captain.trim().toLowerCase())) list.unshift(team.captain.trim()); return list.map((nm, i) => `<option value="${escapeHtml(nm)}">${i+1}. ${escapeHtml(nm)}</option>`).join(''); })()}
+            ${rosterNames.map((nm, i) => `<option value="${escapeHtml(nm)}">${i+1}. ${escapeHtml(nm)}</option>`).join('')}
           </select>
         </div>` : ''}
-      <div>
-        <label class="block font-mono text-[10px] uppercase text-purple-200/80 mb-1">Match Minute</label>
-        <input id="ev-minute" type="number" min="1" max="150" value="${minuteNow}" class="inp w-28 font-mono font-bold" />
+      <div class="flex items-center justify-between gap-3 bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5">
+        <label class="font-mono text-[10.5px] font-bold uppercase text-purple-200/80">Match Minute</label>
+        <div class="flex items-center gap-2">
+          <button type="button" id="ev-min-dec" class="w-9 h-9 rounded-xl bg-white/10 text-white font-black text-base cursor-pointer">−</button>
+          <input id="ev-minute" type="number" min="1" max="150" value="${minuteNow}" class="inp w-16 py-1.5 text-center font-mono font-black" />
+          <button type="button" id="ev-min-inc" class="w-9 h-9 rounded-xl bg-white/10 text-white font-black text-base cursor-pointer">+</button>
+        </div>
       </div>
-      <button type="submit" class="btn-grad w-full py-2.5">Confirm &amp; Update Table Live</button>
+      <button type="submit" class="btn-grad w-full min-h-[48px] text-base">Confirm &amp; Update Table Live</button>
     </form>`;
 
   modal.classList.remove('hidden'); modal.classList.add('flex');
   const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
   document.getElementById('ev-close-btn').onclick = close;
+  modal.onclick = (e) => { if (e.target === modal) close(); };
+
+  const minInp = document.getElementById('ev-minute');
+  document.getElementById('ev-min-dec').onclick = () => { minInp.value = Math.max(1, (parseInt(minInp.value, 10) || 1) - 1); };
+  document.getElementById('ev-min-inc').onclick = () => { minInp.value = Math.min(150, (parseInt(minInp.value, 10) || 1) + 1); };
+
   body.querySelectorAll('[data-pick-player]').forEach(btn => {
     btn.onclick = () => {
       document.getElementById('ev-player-name').value = btn.dataset.pickPlayer;
-      body.querySelectorAll('[data-pick-player]').forEach(b => b.classList.remove('border-cyan-400','bg-cyan-500/20'));
-      btn.classList.add('border-cyan-400','bg-cyan-500/20');
+      body.querySelectorAll('[data-pick-player]').forEach(b => b.classList.remove('border-cyan-400','bg-cyan-500/25'));
+      btn.classList.add('border-cyan-400','bg-cyan-500/25');
     };
   });
   document.getElementById('ev-log-form').onsubmit = (e) => {
     e.preventDefault();
     const playerName = document.getElementById('ev-player-name').value.trim();
     if (!playerName) return;
-    const type = isCard ? document.getElementById('ev-type-sel').value : modeType;
+    const type = isCard ? (body.querySelector('input[name="ev-card-type"]:checked')?.value || 'yellow') : modeType;
     const assistName = isGoal ? (document.getElementById('ev-assist-sel')?.value || '') : '';
-    const minute = Math.max(1, parseInt(document.getElementById('ev-minute').value, 10) || minuteNow);
+    const minute = Math.max(1, parseInt(minInp.value, 10) || minuteNow);
 
     if (m.status === 'upcoming') { m.status = 'live'; if (m.period === 'PRE') m.period = '1H'; }
     m.events.push({
@@ -2270,9 +2444,10 @@ function openLogEventModal(rm, side, modeType) {
   };
 }
 
-// ---------- ADMIN SUB-TAB 2: TEAMS & SQUADS (ROLE-SCOPED!) ----------
+// ---------- ADMIN SUB-TAB 2: TEAMS & SQUADS (ROLE-SCOPED + SUPER ADMIN LOCK) ----------
 let extraPlayerSlotsByTeam = {};
 function renderAdminTeamsAndSquads(container, acc) {
+  const isSuper = acc.role === 'super';
   const canAll = hasPerm('manageAllTeams');
   const editableTeams = canAll ? state.teams : state.teams.filter(t => t.id === acc.assignedTeamId);
   if (!editableTeams.length) {
@@ -2282,10 +2457,13 @@ function renderAdminTeamsAndSquads(container, acc) {
   if (!editableTeams.some(t => t.id === selectedSquadTeamId)) selectedSquadTeamId = editableTeams[0].id;
   const team = getTeamById(selectedSquadTeamId);
   const slotCount = Math.max(9, team.players.length, extraPlayerSlotsByTeam[team.id] || 9);
+  const isLockedForUser = !!team.locked && !isSuper;
+  const disAttr = isLockedForUser ? 'disabled' : '';
+  const lockedCount = state.teams.filter(t => t.locked).length;
 
   container.innerHTML = `
     <div class="space-y-4">
-      ${acc.role === 'super' ? `
+      ${isSuper ? `
       <div class="kpi-card space-y-3">
         <h3 class="font-display text-xl font-black uppercase text-white">🏆 Tournament Branding</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2293,19 +2471,52 @@ function renderAdminTeamsAndSquads(container, acc) {
           <div><label class="block font-mono text-[10px] uppercase text-purple-300/80 mb-1">Subtitle</label><input id="t-brand-sub" class="inp" value="${escapeHtml(state.subtitle)}" /></div>
         </div>
         <button id="save-brand-btn" type="button" class="btn-grad text-sm">Save Branding</button>
+      </div>
+
+      <!-- Super Admin Team & Squad Lock Control Bar -->
+      <div class="kpi-card border-amber-400/35 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h3 class="font-display text-xl font-black uppercase text-amber-300 leading-tight">🔒 Squad Lock Controls (${lockedCount}/5 Locked)</h3>
+            <p class="text-xs text-purple-300/75">Lock individual teams or all squads once registration closes. Locked teams cannot be edited by sub-admins (Super Admin can always edit or unlock).</p>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button type="button" id="lock-all-teams-btn" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-mono text-[11px] font-extrabold cursor-pointer">🔒 Lock All</button>
+            <button type="button" id="unlock-all-teams-btn" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-mono text-[11px] font-extrabold cursor-pointer">🔓 Unlock All</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${state.teams.map(t => `
+            <button type="button" data-quick-team="${t.id}" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer ${t.id===team.id ? 'border-cyan-400 bg-cyan-500/15 text-white' : 'border-white/10 bg-black/35 text-purple-200'}">
+              <span class="w-2 h-2 rounded-full" style="background:${t.color}"></span>
+              <span>${escapeHtml(t.short)}</span>
+              <span class="font-mono text-[10px] ${t.locked ? 'text-amber-300' : 'text-emerald-300'}">${t.locked ? '🔒' : '🔓'}</span>
+            </button>`).join('')}
+        </div>
       </div>` : ''}
 
-      <form id="team-sheet-form" class="kpi-card space-y-4">
+      <form id="team-sheet-form" class="kpi-card space-y-4 ${team.locked ? 'border-amber-400/45' : ''}">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="font-display text-2xl font-black uppercase text-white">${canAll ? '👕 Team Information &amp; Player Details' : `👕 Manage ${escapeHtml(team.name)}`}</h3>
             <p class="text-xs text-purple-300/75">Fill in Team Information and S. No. 1–9 Player Names, then hit Save once.</p>
           </div>
-          ${editableTeams.length > 1 ? `
-            <select id="adm-team-sel" class="inp sm:w-56 font-bold">
-              ${editableTeams.map(t => `<option value="${t.id}" ${t.id === team.id ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
-            </select>` : ''}
+          <div class="flex items-center gap-2 flex-wrap">
+            ${editableTeams.length > 1 ? `
+              <select id="adm-team-sel" class="inp sm:w-52 font-bold">
+                ${editableTeams.map(t => `<option value="${t.id}" ${t.id === team.id ? 'selected' : ''}>${t.locked ? '🔒 ' : ''}${escapeHtml(t.name)}</option>`).join('')}
+              </select>` : ''}
+            ${isSuper ? `
+              <button type="button" id="toggle-this-team-lock" class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-extrabold border cursor-pointer shrink-0 ${team.locked ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-amber-500/20 border-amber-400/50 text-amber-200'}">
+                ${team.locked ? '🔓 Unlock Team' : '🔒 Lock Team'}
+              </button>` : ''}
+          </div>
         </div>
+
+        ${team.locked ? `
+          <div class="px-3.5 py-2.5 rounded-xl bg-amber-500/12 border border-amber-400/45 text-xs font-semibold text-amber-200 flex items-center justify-between gap-2">
+            <span>🔒 ${isSuper ? `${escapeHtml(team.name)} is LOCKED for sub-admins. You can still edit as Super Admin or unlock anytime.` : `${escapeHtml(team.name)} is LOCKED by Super Admin. Team & squad editing is currently disabled.`}</span>
+          </div>` : ''}
 
         <!-- Team Information Section -->
         <div class="rounded-2xl bg-black/35 p-4 border border-purple-900/60 space-y-3">
@@ -2313,27 +2524,27 @@ function renderAdminTeamsAndSquads(container, acc) {
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div class="sm:col-span-6">
               <label class="block font-mono text-[10px] uppercase text-purple-300/80 mb-1">Team Name</label>
-              <input id="edit-t-name" required class="inp font-bold" value="${escapeHtml(team.name)}" placeholder="e.g. Substation DC" />
+              <input id="edit-t-name" required ${disAttr} class="inp font-bold" value="${escapeHtml(team.name)}" placeholder="e.g. Substation DC" />
             </div>
             <div class="sm:col-span-3">
               <label class="block font-mono text-[10px] uppercase text-purple-300/80 mb-1">3-Letter Tag</label>
-              <input id="edit-t-short" maxlength="4" class="inp font-mono uppercase text-center" value="${escapeHtml(team.short)}" placeholder="SDC" />
+              <input id="edit-t-short" maxlength="4" ${disAttr} class="inp font-mono uppercase text-center" value="${escapeHtml(team.short)}" placeholder="SDC" />
             </div>
             <div class="sm:col-span-3">
               <label class="block font-mono text-[10px] uppercase text-purple-300/80 mb-1">Team Color</label>
-              <input id="edit-t-color" type="color" class="w-full h-10 rounded-xl bg-transparent cursor-pointer" value="${team.color}" />
+              <input id="edit-t-color" type="color" ${disAttr} class="w-full h-10 rounded-xl bg-transparent cursor-pointer" value="${team.color}" />
             </div>
             <div class="sm:col-span-4">
               <label class="block font-mono text-[10px] uppercase text-purple-300/80 mb-1">Captain</label>
-              <input id="edit-t-captain" class="inp" value="${escapeHtml(team.captain || '')}" placeholder="e.g. Shishir Karki" />
+              <input id="edit-t-captain" ${disAttr} class="inp" value="${escapeHtml(team.captain || '')}" placeholder="e.g. Shishir Karki" />
             </div>
             <div class="sm:col-span-4">
               <label class="block font-mono text-[10px] uppercase text-purple-300/80 mb-1">Team Manager</label>
-              <input id="edit-t-manager" class="inp" value="${escapeHtml(team.manager || '')}" placeholder="Manager Name" />
+              <input id="edit-t-manager" ${disAttr} class="inp" value="${escapeHtml(team.manager || '')}" placeholder="Manager Name" />
             </div>
             <div class="sm:col-span-4">
               <label class="block font-mono text-[10px] uppercase text-purple-300/80 mb-1">Contact Number</label>
-              <input id="edit-t-contact" type="tel" class="inp font-mono" value="${escapeHtml(team.contact || '')}" placeholder="98XXXXXXXX" />
+              <input id="edit-t-contact" type="tel" ${disAttr} class="inp font-mono" value="${escapeHtml(team.contact || '')}" placeholder="98XXXXXXXX" />
             </div>
           </div>
         </div>
@@ -2342,7 +2553,7 @@ function renderAdminTeamsAndSquads(container, acc) {
         <div class="rounded-2xl bg-black/35 p-4 border border-purple-900/60 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300">Player Details (S. No. 1 – ${slotCount})</div>
-            <button type="button" id="add-player-slot-btn" class="btn-ghost py-1 px-2.5 text-[11px]">+ Add Row</button>
+            ${!isLockedForUser ? `<button type="button" id="add-player-slot-btn" class="btn-ghost py-1 px-2.5 text-[11px]">+ Add Row</button>` : ''}
           </div>
           <div class="overflow-hidden rounded-xl border border-purple-900/70">
             <div class="grid grid-cols-[56px_1fr] bg-black/50 font-mono text-[10px] font-bold uppercase text-purple-300/80 border-b border-purple-900/70">
@@ -2354,16 +2565,17 @@ function renderAdminTeamsAndSquads(container, acc) {
               return `<div class="grid grid-cols-[56px_1fr] items-center border-b border-purple-900/50 last:border-0 bg-white/[0.015]">
                 <div class="py-2 px-3 font-mono text-xs font-bold text-purple-300 border-r border-purple-900/50">${i + 1}.</div>
                 <div class="p-1.5">
-                  <input type="text" data-player-slot="${i}" class="w-full bg-transparent px-2.5 py-1.5 text-sm text-white placeholder-purple-300/35 outline-none focus:bg-black/40 rounded-lg" value="${escapeHtml(existing?.name || '')}" placeholder="Enter player ${i + 1} name…" />
+                  <input type="text" data-player-slot="${i}" ${disAttr} class="w-full bg-transparent px-2.5 py-1.5 text-sm text-white placeholder-purple-300/35 outline-none focus:bg-black/40 rounded-lg" value="${escapeHtml(existing?.name || '')}" placeholder="Enter player ${i + 1} name…" />
                 </div>
               </div>`;
             }).join('')}
           </div>
         </div>
 
-        <div class="flex justify-end">
-          <button type="submit" class="btn-grad px-6 py-2.5">💾 Save Team &amp; Player Details</button>
-        </div>
+        ${!isLockedForUser ? `
+          <div class="flex justify-end">
+            <button type="submit" class="btn-grad px-6 py-2.5">💾 Save Team &amp; Player Details</button>
+          </div>` : ''}
       </form>
     </div>`;
 
@@ -2372,19 +2584,43 @@ function renderAdminTeamsAndSquads(container, acc) {
     state.subtitle = document.getElementById('t-brand-sub').value.trim();
     saveState(); showToast('Tournament branding saved!'); renderAll();
   });
+  document.getElementById('lock-all-teams-btn')?.addEventListener('click', () => {
+    state.teams.forEach(t => { t.locked = true; });
+    saveState(); showToast('🔒 All 5 teams & squads locked!', 'gold'); renderAll();
+  });
+  document.getElementById('unlock-all-teams-btn')?.addEventListener('click', () => {
+    state.teams.forEach(t => { t.locked = false; });
+    saveState(); showToast('🔓 All 5 teams & squads unlocked!'); renderAll();
+  });
+  container.querySelectorAll('[data-quick-team]').forEach(btn => {
+    btn.onclick = () => {
+      selectedSquadTeamId = btn.dataset.quickTeam;
+      renderAdminTeamsAndSquads(container, acc);
+    };
+  });
+  document.getElementById('toggle-this-team-lock')?.addEventListener('click', () => {
+    team.locked = !team.locked;
+    saveState();
+    showToast(team.locked ? `🔒 Locked ${team.name} for sub-admins.` : `🔓 Unlocked ${team.name}.`, team.locked ? 'gold' : 'success');
+    renderAll();
+  });
   document.getElementById('adm-team-sel')?.addEventListener('change', (e) => {
     selectedSquadTeamId = e.target.value;
     renderAdminTeamsAndSquads(container, acc);
   });
-  document.getElementById('add-player-slot-btn').onclick = () => {
-    // Preserve typed values before adding slot
+  document.getElementById('add-player-slot-btn')?.addEventListener('click', () => {
+    if (isLockedForUser) return;
     const inputs = Array.from(container.querySelectorAll('[data-player-slot]')).map(el => el.value.trim());
     team.players = inputs.filter(Boolean).map((nm, idx) => ({ id: team.players[idx]?.id || `P_${team.id}_${idx+1}`, name: nm }));
     extraPlayerSlotsByTeam[team.id] = slotCount + 1;
     renderAdminTeamsAndSquads(container, acc);
-  };
+  });
   document.getElementById('team-sheet-form').onsubmit = (e) => {
     e.preventDefault();
+    if (team.locked && acc.role !== 'super') {
+      showToast('🔒 This team is locked by Super Admin.', 'error');
+      return;
+    }
     const nm = document.getElementById('edit-t-name').value.trim();
     const sh = document.getElementById('edit-t-short').value.trim().toUpperCase();
     const cl = document.getElementById('edit-t-color').value;
@@ -2577,16 +2813,19 @@ function renderAdminScores(container, tourney) {
         </div>
       </div>
       <div class="flex justify-between items-center gap-3">
-        <button type="button" id="ov-reset-match" class="btn-ghost text-rose-300 text-xs">Reset This Match</button>
+        ${hasPerm('resetMatch') ? `<button type="button" id="ov-reset-match" class="btn-ghost text-rose-300 text-xs">↺ Reset This Match</button>` : '<span></span>'}
         <button type="button" id="ov-save-btn" class="btn-grad">Save Match Override</button>
       </div>
     </div>`;
 
   document.getElementById('sc-match-sel').onchange = (e) => { selectedScoreMatchId = e.target.value; renderAdminScores(container, tourney); };
-  document.getElementById('ov-reset-match').onclick = () => {
-    state.matches[rm.id] = createEmptyMatch(rm.id, state.scheduleConfig.halfDurationMin || 20);
-    saveState(); showToast(`${rm.id} reset to upcoming.`); renderAll();
-  };
+  document.getElementById('ov-reset-match')?.addEventListener('click', () => {
+    if (!hasPerm('resetMatch')) { showToast('You do not have permission to reset matches.', 'error'); return; }
+    showConfirm(`Reset ${rm.id} to Upcoming?`, 'Clears scores, clock, and events for this match back to 0-0 Upcoming.', () => {
+      state.matches[rm.id] = createEmptyMatch(rm.id, state.scheduleConfig.halfDurationMin || 20);
+      saveState(); showToast(`↺ ${rm.id} reset to 0-0 Upcoming!`, 'gold'); renderAll();
+    });
+  });
   document.getElementById('ov-save-btn').onclick = () => {
     m.scoreA = Math.max(0, parseInt(document.getElementById('ov-sc-a').value, 10) || 0);
     m.scoreB = Math.max(0, parseInt(document.getElementById('ov-sc-b').value, 10) || 0);
@@ -2655,7 +2894,7 @@ function renderAdminPrizes(container) {
 // ---------- ADMIN SUB-TAB 6: SUPER ADMIN — ASSIGN SUB-ADMINS & PERMISSIONS ----------
 function renderAdminRolesManager(container) {
   const editing = editingAdminId ? state.admins.find(a => a.id === editingAdminId) : null;
-  const perms = editing?.permissions || { manageAssignedTeam:true, manageAllTeams:false, manageSchedule:false, liveMatchControl:false, editScores:false, managePrizes:false };
+  const perms = editing?.permissions || { manageAssignedTeam:true, manageAllTeams:false, manageSchedule:false, liveMatchControl:false, resetMatch:false, editScores:false, managePrizes:false };
 
   container.innerHTML = `
     <div class="kpi-card space-y-5">
@@ -2733,7 +2972,7 @@ function renderAdminRolesManager(container) {
   };
   container.querySelector('[data-preset="captain"]').onclick = () => setPreset({ manageAssignedTeam:true });
   container.querySelector('[data-preset="referee"]').onclick = () => setPreset({ liveMatchControl:true, editScores:true });
-  container.querySelector('[data-preset="coorg"]').onclick = () => setPreset({ manageAllTeams:true, manageSchedule:true, liveMatchControl:true, editScores:true, managePrizes:true });
+  container.querySelector('[data-preset="coorg"]').onclick = () => setPreset({ manageAllTeams:true, manageSchedule:true, liveMatchControl:true, resetMatch:true, editScores:true, managePrizes:true });
 
   document.getElementById('sa-cancel-edit')?.addEventListener('click', () => { editingAdminId = null; renderAdminRolesManager(container); });
   container.querySelectorAll('[data-sa-edit]').forEach(btn => { btn.onclick = () => { editingAdminId = btn.dataset.saEdit; renderAdminRolesManager(container); }; });
