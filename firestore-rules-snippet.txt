@@ -1,0 +1,17 @@
+// Add ONLY the `match /tournaments/{docId}` block inside your existing
+// `match /databases/{database}/documents { ... }` block in Firebase Console
+// -> Firestore Database -> Rules -> Publish.
+// This keeps all your K&A Paid FPL collections completely untouched.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // === ADD THIS BLOCK FOR 5-TEAM TOURNAMENT MANAGER ===
+    match /tournaments/{docId} {
+      allow read, write: if true;
+    }
+
+    // (Keep all your existing K&A Paid FPL rules below as they are)
+  }
+}
